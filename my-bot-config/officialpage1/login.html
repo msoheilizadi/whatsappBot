@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ورود به کمپین واتساپ</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<style>
+    label {
+        text-align: right;
+    }
+    
+    label , input {
+        font-weight: bold;
+        font-size: 16px;
+    }
+
+    input {
+        border-color: rgb(209 213 219) !important; 
+        color: #374151;
+    }
+
+    #rem1 {
+        width: 100%;
+        font-weight: normal;
+    }
+    #rem2 {
+        width: 5%;
+    }
+
+    img {
+        position: absolute;
+        width: 200px;
+        top: 25%;
+    }
+
+</style>
+<body>
+    <header>
+        <!-- <div class="navbar">
+            <span class="brand">کمپین واتساپ</span>
+            <span class="dashboard-link">ورود به داشبورد</span>
+        </div> -->
+    </header>
+    <div class="login-container">
+    <img src="C:\Users\Soheil izadi\Desktop\whatsapp campaign\my-bot-config\officialpage1\img\IMG_1875_optimized_500.png" alt="">
+
+        <div class="login-box">
+
+            <!-- Form for login -->
+            <form id="loginForm" method="POST" action="{% url 'login' %}">
+
+                <label for="username">نام کاربری</label>
+                <input type="text" id="username" name="username" placeholder="" required>
+
+                <label for="password">رمز عبور</label>
+                <input type="password" id="password" name="password" placeholder="" required>
+
+                <label id="rem1" for="">
+                    <input id="rem2" type="checkbox" name="" id="">من را بخاطر بسپار
+                </label>
+                <button type="submit">ورود</button>
+            </form>
+        </div>
+    </div>
+</body>
+<script>
+    document.getElementById("loginForm").addEventListener("submit", function(event) {
+        event.preventDefault();  // Prevent page reload
+
+        let formData = {
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        };
+
+        fetch("http://localhost:8000/login/", {  // Django backend URL
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === "success") {
+                alert("Login successful!");
+                window.location.href = "/dashboard/";
+            } else {
+                alert("Invalid credentials.");
+            }
+        })
+        .catch(error => console.error("Error:", error));
+    });
+</script>
+</html>

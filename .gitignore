@@ -1,0 +1,14 @@
+# Ignore node modules
+node_modules/
+whatsapp_session/
+
+# Ignore environment variables
+.env
+
+# Ignore session files from whatsapp-web.js
+session.json
+session.data.json
+
+# Ignore logs and temp files
+*.log
+*.tmp
