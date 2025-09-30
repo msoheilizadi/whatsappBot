@@ -10,7 +10,11 @@ import {
 } from "./db/queries.js";
 
 import { askOpenAI } from "./gpt.js";
-import { sendInteractiveButtons, sendMessage } from "./botAPI.js";
+import {
+  sendInteractiveButtons,
+  sendMessage,
+  sendPictureFromFile,
+} from "./botAPI.js";
 
 const app = express();
 app.use(cors());
@@ -20,14 +24,32 @@ app.use(bodyParser.json());
 app.post("/", async (req, res) => {
   console.log("Incoming webhook:", req.body);
 
-  // Example: extract message info
   const notification = req.body;
-
-  // Extract chatId
   const chatId = notification?.senderData?.chatId;
 
-  // Extract text message
-  const message = notification?.messageData?.extendedTextMessageData?.text;
+  let message = null;
+
+  // Handle template button replies
+  if (
+    notification?.messageData?.typeMessage === "templateButtonsReplyMessage"
+  ) {
+    message =
+      notification?.messageData?.templateButtonReplyMessage
+        ?.selectedDisplayText;
+  }
+  // Handle interactive button responses (this is what you're receiving)
+  else if (
+    notification?.messageData?.typeMessage === "interactiveButtonsResponse"
+  ) {
+    message =
+      notification?.messageData?.interactiveButtonsResponse?.selectedButtonText;
+  }
+  // Handle regular text messages
+  else if (notification?.messageData?.typeMessage === "textMessage") {
+    message = notification?.messageData?.textMessageData?.textMessage;
+  }
+
+  console.log(`Message from ${chatId}: ${message}`);
 
   if (chatId === "989015745264@c.us") {
     if (message === "stop") {
@@ -39,18 +61,9 @@ app.post("/", async (req, res) => {
       sendInitialMessage(userData);
     }
   }
-  checkAndRespondCampaign(message, chatId, msg);
-  // try {
-  //     const aiResponse = await askOpenAI(msg.body.trim());
-  //     await client.sendMessage(msg.from, aiResponse);
-  // } catch (err) {
-  //     console.error(err);
-  //     await client.sendMessage(msg.from, "Sorry, something went wrong.");
-  // }
 
-  console.log(`Message from ${chatId}: ${message}`);
+  checkAndRespondCampaign(message, chatId);
 
-  // Always respond with 200 OK
   res.sendStatus(200);
 });
 
@@ -98,11 +111,6 @@ const sendUserInfoToPhone = async (phoneNumber, crmPhoneNumber) => {
         `;
 
     const formattedWhatsappNumber2 = formatPhoneNumber(crmPhoneNumber);
-    // Wait until the client is ready
-    if (!client.info || !client.info.wid) {
-      console.error("❌ Client not ready yet!");
-      return;
-    }
 
     // Send message
     try {
@@ -118,7 +126,7 @@ const sendUserInfoToPhone = async (phoneNumber, crmPhoneNumber) => {
 };
 
 function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function sendInitialMessage(userList) {
@@ -130,6 +138,8 @@ async function sendInitialMessage(userList) {
   ];
 
   for (let i = 0; i < userList.length; i += batchSize) {
+    console.log("Starting to send initial messages...");
+
     if (stopRequested) {
       console.log("🚫 Bot has been stopped!");
       const adminNumber = formatPhoneNumber("989015745264");
@@ -152,52 +162,82 @@ async function sendInitialMessage(userList) {
       let phoneNumber = formatPhoneNumber(user["whatsappid"]);
       if (!phoneNumber) {
         console.warn(`❌ Skipping invalid number: ${user["whatsappid"]}`);
-        continue;
-      }
+        // با همکاری *وکلای رسمی و مجرب در اروپا و امارات،* فرصتی ویژه، رایگان و تخصصی برای مشاوره در خصوص اخذ اقامت کشورهای منتخب اروپا ارائه می‌نماید:
+        // 🇪🇸 اسپانیا – 🇩🇪 آلمان – 🇦🇹 اتریش – 🇬🇷 یونان – 🇭🇺 مجارستان – 🇫🇷 فرانسه
 
-      let initialMessage311Bouldevard = `پزشک گرامی ${user["gender"]} ${user["lname"]}
-${selectedGreeting}
+        // همچنین، *برنامه اختصاصی اقامت و اشتغال پزشکان در امارات* از طریق خرید ملک با شرایط استثنایی، صرفاً با ظرفیت محدود در دسترس خواهد بود.
 
-هفته آینده، مؤسسه بین‌المللی A LAND 🎯
-با همکاری *وکلای رسمی و مجرب در اروپا و امارات،* فرصتی ویژه، رایگان و تخصصی برای مشاوره در خصوص اخذ اقامت کشورهای منتخب اروپا ارائه می‌نماید:
-🇪🇸 اسپانیا – 🇩🇪 آلمان – 🇦🇹 اتریش – 🇬🇷 یونان – 🇭🇺 مجارستان – 🇫🇷 فرانسه
+        // 📩 برای رزرو وقت *مشاوره اختصاصی* کلمه «*مشاوره*» را ارسال فرمایید.
 
-همچنین، *برنامه اختصاصی اقامت و اشتغال پزشکان در امارات* از طریق خرید ملک با شرایط استثنایی، صرفاً با ظرفیت محدود در دسترس خواهد بود.
+        // https://a-land.ir/ 🌐
 
-📩 برای رزرو وقت *مشاوره اختصاصی* کلمه «*مشاوره*» را ارسال فرمایید.
+        // ( لطفاً از خاموش بودن ‼️VPN‼️اطمینان حاصل فرمایید)
 
-https://a-land.ir/ 🌐 
+        // با احترام
+        // *محمدی* | نماینده A LAND
+        // 📍 تهران، اندرزگو – وطن‌پور شمالی، پلاک ۵، طبقه اول غربی
 
-( لطفاً از خاموش بودن ‼️VPN‼️اطمینان حاصل فرمایید)
+        // ۰۲۱-۲۲۲۳۵۰۰۱ | ۰۲۱-۲۲۲۳۵۰۰۳📞`;
+      } else {
+        let initialMessage311Bouldevard = `${selectedGreeting}
+${user["gender"]} دکتر ${user["lname"]}
 
-با احترام
-*محمدی* | نماینده A LAND
-📍 تهران، اندرزگو – وطن‌پور شمالی، پلاک ۵، طبقه اول غربی
+مؤسسه بین‌المللی *A LAND* با همکاری وکلای رسمی و مجرب در اروپا و امارات، فرصت ویژه، رایگان و تخصصی برای مشاوره حقوقی از جمله اخذ اقامت کشورهای اروپایی و همچنین کشور امارات از طریق خرید ملک برای شما و خانواده‌تان فراهم کرده است:
 
-۰۲۱-۲۲۲۳۵۰۰۱ | ۰۲۱-۲۲۲۳۵۰۰۳📞`;
+🇪🇸اسپانیا – 🇩🇪آلمان – 🇦🇹اتریش – 🇬🇷یونان – 🇭🇺مجارستان – 🇫🇷فرانسه
+ 🇦🇪امارات متحد عربی 
 
-      try {
-        // await sendMessage(phoneNumber, initialMessage311Bouldevard);
+🌐 لینک اطلاعات و جزئیات: 
+https://a-land.ir/
 
-        await sendInteractiveButtons(phoneNumber, initialMessage311Bouldevard);
-        // await confirmSent(user); // keep your DB update
-        await delay(5000); // 5 seconds delay between messages
-        console.log(`✅ Sent message to ${phoneNumber}`);
-      } catch (err) {
-        console.error(`❌ Failed to send to ${phoneNumber}: ${err.message}`);
-      }
+(لطفاً از خاموش بودن ‼️VPN‼️اطمینان حاصل فرمایید)
 
-      try {
-        const adminNumber = formatPhoneNumber("989015745264");
-        await sendMessage(adminNumber, `message sent to ${phoneNumber}`);
-      } catch (err) {
-        console.error(`❌ Failed to notify admin: ${err.message}`);
+با احترام،
+محمدی | نماینده A LAND
+
+📍 تهران، بلوار اندرزگو، وطن‌پور شمالی، پلاک ۵، طبقه اول
+📞 ۰۲۱-۲۲۲۳۵۰۰۱ | ۰۲۱-۲۲۲۳۵۰۰۳
+
+WhatsApp +971 56 822 3828
+WhatsApp +351 910 8080 81
+WhatsApp +43 676 7046 223`;
+
+        let initialMessage311Bouldevard2 = `برای رزرو وقت مشاوره حضوری یا تلفنی، لطفاً کلمه *«مشاوره»* را ارسال نمایید.
+
+محمدی – نماینده A LAND 🇪🇺🇦🇪`;
+
+        try {
+          await sendPictureFromFile(
+            phoneNumber,
+            "./aland3.jpg",
+            initialMessage311Bouldevard
+          );
+          await sendInteractiveButtons(
+            phoneNumber,
+            initialMessage311Bouldevard2
+          );
+          await confirmSent(user);
+          console.log(
+            `⏳ Waiting 5 seconds before sending buttons to ${phoneNumber}...`
+          );
+
+          await delay(15000); // 5 seconds delay between messages
+          console.log(`✅ Sent message to ${phoneNumber}`);
+        } catch (err) {
+          console.error(`❌ Failed to send to ${phoneNumber}: ${err.message}`);
+        }
+
+        try {
+          const adminNumber = formatPhoneNumber("989015745264");
+          await sendMessage(adminNumber, `message sent to ${phoneNumber}`);
+        } catch (err) {
+          console.error(`❌ Failed to notify admin: ${err.message}`);
+        }
       }
     }
   }
 }
-
-async function checkAndRespondCampaign(userResponseLower, userPhone, msg) {
+async function checkAndRespondCampaign(userResponseLower, userPhone) {
   try {
     //let userRecord = await checkUserByPhone(userPhone);
     const result = await checkUserByPhone(userPhone);
@@ -209,7 +249,8 @@ async function checkAndRespondCampaign(userResponseLower, userPhone, msg) {
     if (
       userResponseLower == "مشاوره" ||
       userResponseLower == " مشاوره" ||
-      userResponseLower == "رزرو و مشاوره"
+      userResponseLower == "رزرو و مشاوره" ||
+      userResponseLower == "درخواست وقت مشاوره"
     ) {
       await sendUserInfoToPhone(userPhone, "989015745264");
       await sendMessage(
@@ -228,4 +269,4 @@ let stopRequested = false;
 let userData = await readInitialUserPhones();
 console.log(userData);
 
-sendInitialMessage(userData);
+await sendInitialMessage(userData);
